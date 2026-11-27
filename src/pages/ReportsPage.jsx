@@ -648,7 +648,11 @@ function ReportsPage() {
                       }
                       format="DD.MM.YYYY"
                     />
-                    <small></small>
+                    <small>
+                      Yashash kuni: {dailyReportDate.format("DD.MM.YYYY")} {dailyReport?.period?.checkinTime || settingsData?.innerData?.checkinTime || "09:00"}
+                      {" — "}
+                      {dailyReportDate.add(1, "day").format("DD.MM.YYYY")} {dailyReport?.period?.checkoutTime || settingsData?.innerData?.checkoutTime || "12:00"}
+                    </small>
                     <Button
                       type="primary"
                       icon={<FiPrinter size={16} />}
@@ -688,8 +692,8 @@ function ReportsPage() {
 
                         <section className="daily-report-section">
                           <div className="daily-report-section-head">
-                            <h2>Aktiv mijozlar ro'yxati</h2>
-                            <span>{dailyGuestRows.length} ta xona</span>
+                            <h2>Shu kun uchun yashayotgan mijozlar</h2>
+                            <span>{dailyReport?.operations?.occupiedRooms || 0} ta xona</span>
                           </div>
                           <table className="daily-report-table daily-report-guest-table">
                             <colgroup>
@@ -743,13 +747,11 @@ function ReportsPage() {
                                   <td>
                                     <div className="daily-report-rate-cell">
                                       <strong>
-                                        1 x{" "}
+                                        {guest.guestCount} x{" "}
                                         {formatMoney(
-                                          Number(guest.dailyRate || 0) /
-                                            Math.max(
-                                              Number(guest.guestCount || 1),
-                                              1,
-                                            ),
+                                          guest.unitDailyRate ??
+                                            Number(guest.dailyRate || 0) /
+                                              Math.max(Number(guest.guestCount || 1), 1),
                                         )}
                                       </strong>
                                       <span>
@@ -794,7 +796,7 @@ function ReportsPage() {
                                     colSpan={14}
                                     style={{ textAlign: "center" }}
                                   >
-                                    Aktiv mijozlar topilmadi
+                                    Shu kun uchun yashayotgan mijozlar topilmadi
                                   </td>
                                 </tr>
                               ) : null}
@@ -984,6 +986,10 @@ function ReportsPage() {
 
                         <section className="daily-report-section daily-report-summary-grid">
                           <div className="daily-report-rows">
+                            <div>
+                              <span>Jami kunlik tushum</span>
+                              <b>{formatMoney(dailyReport?.revenue?.total)} so'm</b>
+                            </div>
                             <div className="daily-report-rows-primary">
                               <span>Jami oldindan to'lov</span>
                               <b>
@@ -998,7 +1004,7 @@ function ReportsPage() {
                               </b>
                             </div>
                             <div>
-                              <span>Jami aktiv xonalar</span>
+                              <span>Hisobotdagi xonalar</span>
                               <b>
                                 {Number(
                                   dailyReport?.operations?.occupiedRooms || 0,
@@ -1007,7 +1013,7 @@ function ReportsPage() {
                               </b>
                             </div>
                             <div>
-                              <span>Jami aktiv mijozlar</span>
+                              <span>Hisobotdagi mijozlar</span>
                               <b>
                                 {Number(dailyReport?.operations?.guests || 0)}{" "}
                                 ta

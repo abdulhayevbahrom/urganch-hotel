@@ -19,7 +19,7 @@ export const employeeApi = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Employee"],
+      invalidatesTags: ["Employee", "Dashboard"],
     }),
     updateEmployee: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -27,14 +27,14 @@ export const employeeApi = apiSlice.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["Employee"],
+      invalidatesTags: ["Employee", "Dashboard"],
     }),
     deleteEmployee: builder.mutation({
       query: (id) => ({
         url: `/employee/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Employee"],
+      invalidatesTags: ["Employee", "Dashboard"],
     }),
     getPayrolls: builder.query({
       query: (params = {}) => {
@@ -69,7 +69,7 @@ export const employeeApi = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Payroll"],
+      invalidatesTags: ["Payroll", "Dashboard"],
     }),
     updatePayroll: builder.mutation({
       query: ({ id, ...body }) => ({
@@ -77,7 +77,7 @@ export const employeeApi = apiSlice.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["Payroll"],
+      invalidatesTags: ["Payroll", "Dashboard"],
     }),
     updatePayrollAction: builder.mutation({
       query: ({ id, actionId, ...body }) => ({
@@ -85,21 +85,21 @@ export const employeeApi = apiSlice.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["Payroll"],
+      invalidatesTags: ["Payroll", "Dashboard"],
     }),
     deletePayrollAction: builder.mutation({
       query: ({ id, actionId }) => ({
         url: `/payroll/${id}/action/${actionId}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Payroll"],
+      invalidatesTags: ["Payroll", "Dashboard"],
     }),
     deletePayroll: builder.mutation({
       query: (id) => ({
         url: `/payroll/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Payroll"],
+      invalidatesTags: ["Payroll", "Dashboard"],
     }),
     getRooms: builder.query({
       query: () => "/rooms",
@@ -111,7 +111,7 @@ export const employeeApi = apiSlice.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Room"],
+      invalidatesTags: ["Room", "Dashboard"],
     }),
     updateRoom: builder.mutation({
       query: ({ id, body }) => ({
@@ -119,14 +119,14 @@ export const employeeApi = apiSlice.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["Room"],
+      invalidatesTags: ["Room", "Dashboard"],
     }),
     deleteRoom: builder.mutation({
       query: (id) => ({
         url: `/room/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Room"],
+      invalidatesTags: ["Room", "Dashboard"],
     }),
     getGuests: builder.query({
       query: (params = {}) => {

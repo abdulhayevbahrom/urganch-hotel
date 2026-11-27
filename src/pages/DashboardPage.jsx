@@ -3,6 +3,7 @@ import { DatePicker } from "antd";
 import dayjs from "dayjs";
 import "dayjs/locale/uz";
 import { useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
 import {
   ArcElement,
   BarElement,
@@ -26,6 +27,7 @@ import {
   FiUsers,
 } from "react-icons/fi";
 import { useGetDashboardSummaryQuery } from "../store/employeeApi";
+import { acquireSocketConnection, releaseSocketConnection } from "../config/socketConfig";
 import "./dashboard.css";
 
 dayjs.locale("uz");
@@ -82,6 +84,7 @@ const createNavigateProps = (navigate, path, label) => ({
 
 function DashboardPage() {
   const navigate = useNavigate();
+  const token = useSelector((state) => state.auth.token);
   const [selectedMonth, setSelectedMonth] = useState(() =>
     dayjs().startOf("month"),
   );
@@ -99,11 +102,34 @@ function DashboardPage() {
 
   const monthKey = selectedMonth.format("YYYY-MM");
 
-  const { data, isLoading } = useGetDashboardSummaryQuery(monthKey, {
+  const { data, isLoading, refetch } = useGetDashboardSummaryQuery(monthKey, {
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
     refetchOnReconnect: true,
+    pollingInterval: 30000,
+    skipPollingIfUnfocused: true,
   });
+
+  useEffect(() => {
+    if (!token) return undefined;
+    const socket = acquireSocketConnection(token);
+    if (!socket) return undefined;
+    let refreshTimer;
+    const refreshDashboard = () => {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => refetch(), 120);
+    };
+    socket.on("connect", refreshDashboard);
+    socket.on("guest_updated", refreshDashboard);
+    socket.on("cash_updated", refreshDashboard);
+    return () => {
+      clearTimeout(refreshTimer);
+      socket.off("connect", refreshDashboard);
+      socket.off("guest_updated", refreshDashboard);
+      socket.off("cash_updated", refreshDashboard);
+      releaseSocketConnection(socket);
+    };
+  }, [token, refetch]);
 
   const dashboardData = data?.innerData || {};
   const kpis = dashboardData?.kpis || {};
@@ -464,6 +490,9 @@ function DashboardPage() {
           </div>
           <div className="dashboard-kpi-meta neutral">
             Bugungi to'lov: {formatMoney(todayExpectedPaid)} so'm
+            {Number(kpis?.todayPrepaymentApplied || 0) > 0 && (
+              <div>Oldindan to'lovdan: {formatMoney(kpis.todayPrepaymentApplied)} so'm</div>
+            )}
           </div>
         </article>
 
@@ -609,7 +638,7 @@ function DashboardPage() {
             {formatMoney(kpis?.salariesPaid)} <span>so'm</span>
           </div>
           <div className="dashboard-kpi-subvalue">
-            Berilishi kerak: {formatMoney(kpis?.payrollFund)} so'm
+            Berilishi kerak: {formatMoney(kpis?.payrollRemaining ?? kpis?.payrollFund)} so'm
           </div>
         </article>
 
@@ -704,7 +733,7 @@ function DashboardPage() {
             </div>
           </div>
 
-          <div className="dashboard-subtitle">To'lov usullari</div>
+          <div className="dashboard-subtitle">Kunlik to'lov usullari</div>
           <div className="dashboard-payment-list">
             {paymentShare.map((item) => (
               <div key={item?.type} className="dashboard-payment-row">
