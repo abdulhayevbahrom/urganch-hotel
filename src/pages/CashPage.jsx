@@ -88,6 +88,7 @@ function CashPage() {
   const [paymentForm] = Form.useForm();
   const [decisionForm] = Form.useForm();
   const paymentParts = Form.useWatch("payments", paymentForm) || {};
+  const closingAmounts = Form.useWatch("amounts", form) || {};
   const [closingOpen, setClosingOpen] = useState(false);
   const [paymentGuest, setPaymentGuest] = useState(null);
   const [decision, setDecision] = useState(null);
@@ -173,7 +174,7 @@ function CashPage() {
   const recentClosures = Array.isArray(payload.recentClosures)
     ? payload.recentClosures
     : [];
-  const canApprove = Boolean(payload.canApprove);
+  const canApprove = canViewDailyControl && Boolean(payload.canApprove);
   const cashierSummaries = Array.isArray(payload.cashierSummaries)
     ? payload.cashierSummaries
     : [];
@@ -197,6 +198,11 @@ function CashPage() {
     (sum, type) => sum + Number(paymentParts[type] || 0),
     0,
   );
+  const closingTotal = Object.keys(paymentTypeLabel).reduce(
+    (sum, type) => sum + Number(closingAmounts[type] || 0),
+    0,
+  );
+  const closingRemainder = Number(totals.total || 0) - closingTotal;
 
   const displayedTotals = useMemo(() => {
     if (!canApprove) return totals;
@@ -225,6 +231,9 @@ function CashPage() {
 
   const openCloseModal = () => {
     form.setFieldsValue({
+      amounts: Object.fromEntries(
+        Object.keys(paymentTypeLabel).map((type) => [type, Number(totals[type] || 0)]),
+      ),
       countedCash: Number(totals.naqd || 0),
       note: "",
     });
@@ -232,8 +241,16 @@ function CashPage() {
   };
 
   const submitClose = async (values) => {
+    const amounts = Object.fromEntries(
+      Object.keys(paymentTypeLabel).map((type) => [type, Number(values.amounts?.[type] || 0)]),
+    );
+    if (Object.values(amounts).reduce((sum, amount) => sum + amount, 0) <= 0) {
+      toast.error("Topshiriladigan summa noldan katta bo'lishi kerak");
+      return;
+    }
     try {
       const result = await closeCash({
+        amounts,
         countedCash: Number(values.countedCash || 0),
         note: String(values.note || "").trim(),
       }).unwrap();
@@ -860,23 +877,63 @@ function CashPage() {
         destroyOnHidden
         rootClassName="employee-modal-theme cash-modal-theme"
       >
-        <Form form={form} layout="vertical" onFinish={submitClose}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={submitClose}
+          onValuesChange={(changed) => {
+            if (changed.amounts?.naqd !== undefined) {
+              form.setFieldValue("countedCash", Number(changed.amounts.naqd || 0));
+            }
+          }}
+        >
           <div className="cash-close-breakdown">
             <div><span>Naqd</span><b>{formatMoney(totals.naqd)} so'm</b></div>
             <div><span>Karta</span><b>{formatMoney(totals.karta)} so'm</b></div>
             <div><span>Click</span><b>{formatMoney(totals.click)} so'm</b></div>
             <div><span>Bank</span><b>{formatMoney(totals.bank)} so'm</b></div>
-            <div className="cash-close-total">
-              <span>Jami topshiriladi</span><b>{formatMoney(totals.total)} so'm</b>
-            </div>
           </div>
           <p className="cash-close-help">
-            Karta, Click va bank summalari avtomatik topshiriladi. Faqat qo'lingizdagi
-            real naqd pulni sanab kiriting.
+            Har bir to'lov turidan topshiriladigan summani kiriting.
+            Qolgan mablag' kassada qoladi.
           </p>
+          <div className="cash-split-payment-grid">
+            {Object.entries(paymentTypeLabel).map(([type, label]) => (
+              <Form.Item
+                key={type}
+                name={["amounts", type]}
+                label={`${label} topshiriladi`}
+                rules={[
+                  { required: true, message: "Summani kiriting" },
+                  {
+                    type: "number",
+                    min: 0,
+                    max: Number(totals[type] || 0),
+                    message: "Summa kassadagi qoldiqdan oshmasligi kerak",
+                  },
+                ]}
+              >
+                <InputNumber
+                  min={0}
+                  max={Number(totals[type] || 0)}
+                  precision={0}
+                  style={{ width: "100%" }}
+                  formatter={(value) => String(value ?? "").replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
+                  parser={(value) => String(value || "").replace(/[^\d]/g, "")}
+                  onKeyDown={blockNonIntegerKeys}
+                  onPaste={preventInvalidAmountPaste}
+                />
+              </Form.Item>
+            ))}
+          </div>
+          <div className={`cash-split-total${closingRemainder < 0 ? " cash-split-total-error" : ""}`}>
+            <span>Jami topshiriladi</span><b>{formatMoney(closingTotal)} so'm</b>
+            <span>Kassada qoladi</span><b>{formatMoney(closingRemainder)} so'm</b>
+          </div>
           <Form.Item
             name="countedCash"
             label="Sanalgan naqd pul"
+            extra="Faqat topshirilayotgan naqd pulni sanab kiriting."
             rules={[{ required: true, message: "Naqd pul summasini kiriting" }]}
           >
             <InputNumber
@@ -898,13 +955,13 @@ function CashPage() {
             <Button onClick={() => setClosingOpen(false)}>Bekor</Button>
             <Popconfirm
               title="Kassani yopish"
-              description="Ochiq to'lovlar adminga tasdiqlash uchun yuboriladi. Davom etasizmi?"
+              description={`${formatMoney(closingTotal)} so'm adminga yuboriladi. Kassada ${formatMoney(closingRemainder)} so'm qoladi. Davom etasizmi?`}
               okText="Yopish"
               cancelText="Bekor"
               onConfirm={() => form.submit()}
               overlayClassName="hotel-popconfirm"
             >
-              <Button className="hotel-primary-btn" loading={closing}>
+              <Button className="hotel-primary-btn" loading={closing} disabled={closingTotal <= 0 || closingRemainder < 0}>
                 Yopish
               </Button>
             </Popconfirm>

@@ -85,9 +85,8 @@ const createNavigateProps = (navigate, path, label) => ({
 function DashboardPage() {
   const navigate = useNavigate();
   const token = useSelector((state) => state.auth.token);
-  const [selectedMonth, setSelectedMonth] = useState(() =>
-    dayjs().startOf("month"),
-  );
+  const [selectedDate, setSelectedDate] = useState(() => dayjs());
+  const selectedMonth = selectedDate.startOf("month");
   const [viewportWidth, setViewportWidth] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth : 1200,
   );
@@ -101,14 +100,19 @@ function DashboardPage() {
   }, []);
 
   const monthKey = selectedMonth.format("YYYY-MM");
+  const dateKey = selectedDate.format("YYYY-MM-DD");
+  const isToday = selectedDate.isSame(dayjs(), "day");
 
-  const { data, isLoading, refetch } = useGetDashboardSummaryQuery(monthKey, {
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
-    refetchOnReconnect: true,
-    pollingInterval: 30000,
-    skipPollingIfUnfocused: true,
-  });
+  const { currentData: data, isFetching, isError, refetch } = useGetDashboardSummaryQuery(
+    { month: monthKey, date: dateKey },
+    {
+      refetchOnMountOrArgChange: true,
+      refetchOnFocus: true,
+      refetchOnReconnect: true,
+      pollingInterval: 30000,
+      skipPollingIfUnfocused: true,
+    },
+  );
 
   useEffect(() => {
     if (!token) return undefined;
@@ -363,14 +367,13 @@ function DashboardPage() {
   );
 
   const onMonthChange = (value) => {
-    if (!value) {
-      setSelectedMonth(dayjs().startOf("month"));
-      return;
-    }
-    setSelectedMonth(value.startOf("month"));
+    if (!value) return;
+    setSelectedDate(
+      value.date(Math.min(selectedDate.date(), value.daysInMonth())),
+    );
   };
 
-  if (isLoading && !data) {
+  if (isFetching && !data) {
     return (
       <div className="dashboard-skeleton">
         <div className="dashboard-skeleton-topbar">
@@ -442,34 +445,52 @@ function DashboardPage() {
     <div className="dashboard-page">
       <div className="dashboard-topbar">
         <div className="dashboard-section-title">Daromad ko'rsatkichlari</div>
-        <DatePicker
-          picker="month"
-          allowClear={false}
-          value={selectedMonth}
-          onChange={onMonthChange}
-          format="MMMM YYYY"
-          className="dashboard-month-picker"
-        />
+        <div className="dashboard-date-filters">
+          <DatePicker
+            allowClear={false}
+            value={selectedDate}
+            onChange={(value) => value && setSelectedDate(value)}
+            format="DD.MM.YYYY"
+            aria-label="Kunlik ma'lumotlar sanasi"
+            className="dashboard-date-picker"
+          />
+          <DatePicker
+            picker="month"
+            allowClear={false}
+            value={selectedMonth}
+            onChange={onMonthChange}
+            format="MMMM YYYY"
+            aria-label="Hisobot oyi"
+            className="dashboard-month-picker"
+          />
+        </div>
       </div>
 
+      {isError ? (
+        <div role="alert" className="dashboard-empty">
+          Ma'lumotlarni yuklab bo'lmadi. <button onClick={refetch}>Qayta urinish</button>
+        </div>
+      ) : <>
       <div className="dashboard-kpi-grid">
         <article
           className="dashboard-kpi dashboard-kpi-expected dashboard-clickable-card"
           {...createNavigateProps(
             navigate,
             "/guests-active",
-            "Bugungi tushadigan daromad uchun faol mehmonlarni ochish",
+            "Tanlangan kundagi tushadigan daromad uchun mehmonlarni ochish",
           )}
         >
           <div className="dashboard-kpi-icon">
             <FiCreditCard size={16} />
           </div>
-          <div className="dashboard-kpi-label">Bugungi tushadigan daromad</div>
+          <div className="dashboard-kpi-label">
+            {isToday ? "Bugungi" : "Tanlangan kun uchun"} tushadigan daromad
+          </div>
           <div className="dashboard-kpi-value">
             {formatMoney(todayExpectedRevenue)} <span>so'm</span>
           </div>
           <div className="dashboard-kpi-meta neutral">
-            Bugun xonada yotgan mehmonlar kunlik to'lovi
+            {selectedDate.format("DD.MM.YYYY")} — xonada yotgan mehmonlar kunlik to'lovi
           </div>
         </article>
 
@@ -478,18 +499,20 @@ function DashboardPage() {
           {...createNavigateProps(
             navigate,
             "/guests-active",
-            "Bugungi qarzdorlik bo'yicha faol mehmonlarni ochish",
+            "Tanlangan kundagi qarzdorlik bo'yicha mehmonlarni ochish",
           )}
         >
           <div className="dashboard-kpi-icon">
             <FiAlertTriangle size={16} />
           </div>
-          <div className="dashboard-kpi-label">Bugungi qarzdorlik</div>
+          <div className="dashboard-kpi-label">
+            {isToday ? "Bugungi qarzdorlik" : "Tanlangan kundagi qarzdorlik"}
+          </div>
           <div className="dashboard-kpi-value">
             {formatMoney(todayExpectedDebt)} <span>so'm</span>
           </div>
           <div className="dashboard-kpi-meta neutral">
-            Bugungi to'lov: {formatMoney(todayExpectedPaid)} so'm
+            {isToday ? "Bugungi to'lov" : "Shu kundagi to'lov"}: {formatMoney(todayExpectedPaid)} so'm
             {Number(kpis?.todayPrepaymentApplied || 0) > 0 && (
               <div>Oldindan to'lovdan: {formatMoney(kpis.todayPrepaymentApplied)} so'm</div>
             )}
@@ -527,7 +550,9 @@ function DashboardPage() {
           <div className="dashboard-kpi-icon">
             <FiDollarSign size={16} />
           </div>
-          <div className="dashboard-kpi-label">Bugungi daromad</div>
+          <div className="dashboard-kpi-label">
+            {isToday ? "Bugungi daromad" : "Tanlangan kundagi daromad"}
+          </div>
           <div className="dashboard-kpi-value">
             {formatMoney(kpis?.todayRevenue)} <span>so'm</span>
           </div>
@@ -717,7 +742,7 @@ function DashboardPage() {
                 "Kutilayotgan bronlarni ochish",
               )}
             >
-              <span>Ertaga keladi</span>
+              <span>{isToday ? "Ertaga keladi" : "Keyingi kuni keladi"}</span>
               <strong>{Number(dailySnapshot?.pendingNextDay || 0)}</strong>
             </div>
             <div
@@ -897,6 +922,7 @@ function DashboardPage() {
           </div>
         </div>
       </section>
+      </>}
     </div>
   );
 }

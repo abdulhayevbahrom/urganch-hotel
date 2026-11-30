@@ -8,6 +8,7 @@ const initialState = {
   token: persisted?.token || "",
   refreshToken: persisted?.refreshToken || "",
   user: persisted?.user || null,
+  sessionVersion: 0,
 };
 
 const authSlice = createSlice({
@@ -15,6 +16,7 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     setEmployeeAuth(state, action) {
+      state.sessionVersion += 1;
       state.token = action.payload.token;
       state.refreshToken = action.payload.refreshToken || "";
       state.user = action.payload.user;
@@ -25,6 +27,7 @@ const authSlice = createSlice({
       });
     },
     setAdminAuth(state, action) {
+      state.sessionVersion += 1;
       state.token = action.payload.token;
       state.refreshToken = "";
       state.user = {
@@ -39,7 +42,14 @@ const authSlice = createSlice({
         user: state.user,
       });
     },
+    refreshEmployeeAuth(state, action) {
+      state.token = action.payload.token;
+      state.refreshToken = action.payload.refreshToken || "";
+      state.user = action.payload.user;
+      saveAuth({ token: state.token, refreshToken: state.refreshToken, user: state.user });
+    },
     logout(state) {
+      state.sessionVersion += 1;
       state.token = "";
       state.refreshToken = "";
       state.user = null;
@@ -48,5 +58,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { setEmployeeAuth, setAdminAuth, logout } = authSlice.actions;
+export const { setEmployeeAuth, setAdminAuth, refreshEmployeeAuth, logout } = authSlice.actions;
 export default authSlice.reducer;

@@ -372,11 +372,12 @@ export const employeeApi = apiSlice.injectEndpoints({
       providesTags: ["Expense"],
     }),
     getDashboardSummary: builder.query({
-      query: (month) => {
-        const value = String(month || "").trim();
-        return value
-          ? `/dashboard?month=${encodeURIComponent(value)}`
-          : "/dashboard";
+      query: (params = {}) => {
+        const { month, date } = typeof params === "string" ? { month: params } : params;
+        const search = new URLSearchParams();
+        if (month) search.set("month", month);
+        if (date) search.set("date", date);
+        return search.size ? `/dashboard?${search.toString()}` : "/dashboard";
       },
       providesTags: ["Dashboard"],
     }),
