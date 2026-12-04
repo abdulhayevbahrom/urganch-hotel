@@ -26,15 +26,6 @@ dayjs.locale("uz");
 
 const formatMoney = (value) => Number(value || 0).toLocaleString("uz-UZ");
 
-const formatCompactMoney = (value) => {
-  const amount = Number(value || 0);
-  if (amount >= 1_000_000_000)
-    return `${(amount / 1_000_000_000).toFixed(1)} mlrd`;
-  if (amount >= 1_000_000) return `${(amount / 1_000_000).toFixed(1)} mln`;
-  if (amount >= 1_000) return `${(amount / 1_000).toFixed(1)} ming`;
-  return `${Math.round(amount)}`;
-};
-
 const REPORT_DESTINATIONS = {
   "finance.paymentRegistry": "/guests-history",
   "finance.roomRevenue": "/rooms",
@@ -55,7 +46,7 @@ const REPORT_DESTINATIONS = {
 };
 
 const HIGHLIGHT_DESTINATIONS = {
-  "Umumiy balans": "/guests-history",
+  "Sotuv": "/guests-history",
   "To'langan": "/guests-history",
   Qarzdorlik: "/guests-debtors",
 };
@@ -82,22 +73,22 @@ const reportGroups = [
       {
         key: "finance.paymentRegistry",
         title: "To'lovlar ro'yxati",
-        text: "Qaysi mijoz qachon va qancha to'lov qilganini ko'rsatadi.",
+        text: "Tanlangan davrda kelgan mehmonlar qancha to'laganini ko'rsatadi.",
       },
       {
         key: "finance.roomRevenue",
-        title: "Xonalar daromadi",
-        text: "Qaysi xona ko'proq pul olib kelganini ko'rsatadi.",
+        title: "Xonalar sotuvlari",
+        text: "Kelgan mehmonlarga qaysi xonada ko'proq sotuv bo'lganini ko'rsatadi.",
       },
       {
         key: "finance.categoryRevenue",
-        title: "Xona turlari daromadi",
-        text: "Standart, lyuks va boshqa turdagi xonalar daromadini ko'rsatadi.",
+        title: "Xona turlari sotuvlari",
+        text: "Kelgan mehmonlarga xona turlari bo'yicha sotuvni ko'rsatadi.",
       },
       {
         key: "finance.profitLoss",
-        title: "Daromad va xarajat",
-        text: "Qancha pul tushgani, qancha xarajat bo'lgani va qancha foyda qolgani ko'rinadi.",
+        title: "Davrdagi kirim va xarajat",
+        text: "Tanlangan kunlarda tushgan pul va qilingan xarajatni ko'rsatadi.",
       },
       {
         key: "finance.expenseBreakdown",
@@ -129,7 +120,7 @@ const reportGroups = [
       {
         key: "operations.hallBookings",
         title: "Zal buyurtmalari",
-        text: "Zal nechta marta buyurtma qilingani va qancha pul tushganini ko'rsatadi.",
+        text: "Tanlangan davrda boshlanadigan zal tadbirlari sotuvini ko'rsatadi.",
       },
     ],
   },
@@ -146,22 +137,22 @@ const reportGroups = [
       {
         key: "guests.debtAging",
         title: "Qarzdor mijozlar",
-        text: "Qarzi bor mijozlar soni va umumiy qarz miqdorini ko'rsatadi.",
+        text: "Tanlangan davrda kelgan qarzdor mehmonlarni ko'rsatadi.",
       },
       {
         key: "guests.vipGuests",
         title: "VIP mijozlar",
-        text: "VIP mijozlar va VIP bo'lish uchun yuborilgan so'rovlarni ko'rsatadi.",
+        text: "Kelgan VIP mehmonlar va hozir kutilayotgan so'rovlarni ko'rsatadi.",
       },
       {
         key: "guests.blacklist",
         title: "Muammoli mijozlar",
-        text: "Qora ro'yxatga tushgan mijozlar sonini ko'rsatadi.",
+        text: "Kelgan mehmonlar ichidagi qora ro'yxatdagilarni ko'rsatadi.",
       },
       {
         key: "guests.loyalGuests",
         title: "Ko'p keladigan mijozlar",
-        text: "Bir necha marta kelgan doimiy mijozlarni ko'rsatadi.",
+        text: "Tanlangan davrda kelgan, avval ham tashrif buyurgan mijozlarni ko'rsatadi.",
       },
     ],
   },
@@ -172,8 +163,8 @@ const reportGroups = [
     items: [
       {
         key: "extra.servicesRevenue",
-        title: "Xizmatlar daromadi",
-        text: "Qo'shimcha xizmatlardan qancha pul tushganini ko'rsatadi.",
+        title: "Xizmatlar sotuvlari",
+        text: "Kelgan mehmonlarga sotilgan qo'shimcha xizmatlarni ko'rsatadi.",
       },
       {
         key: "extra.employeeActivity",
@@ -194,33 +185,33 @@ const getReportMetric = (key, sections = {}) => {
     case "finance.paymentRegistry":
       return {
         value: `${Number(finance?.paymentRegistry?.count || 0)} ta`,
-        detail: `${formatCompactMoney(finance?.paymentRegistry?.totalAmount)} so'm`,
-        meta: "Tanlangan oraliqda qilingan to'lovlar",
+        detail: `${formatMoney(finance?.paymentRegistry?.totalAmount)} so'm`,
+        meta: "Shu oraliqda kelgan mehmonlarning jami to'lovlari",
       };
     case "finance.roomRevenue":
       return {
         value: finance?.roomRevenue?.topRoomNumber || "-",
-        detail: `${formatCompactMoney(finance?.roomRevenue?.topRoomAmount)} so'm`,
+        detail: `${formatMoney(finance?.roomRevenue?.topRoomAmount)} so'm`,
         meta: `${Number(finance?.roomRevenue?.activeRoomsCount || 0)} ta xona daromad keltirgan`,
       };
     case "finance.categoryRevenue":
       return {
         value: finance?.categoryRevenue?.topCategory || "-",
-        detail: `${formatCompactMoney(finance?.categoryRevenue?.topCategoryAmount)} so'm`,
+        detail: `${formatMoney(finance?.categoryRevenue?.topCategoryAmount)} so'm`,
         meta: `${Number(finance?.categoryRevenue?.categoriesCount || 0)} ta xona turi`,
       };
     case "finance.profitLoss":
       return {
-        value: `${formatCompactMoney(finance?.profitLoss?.net)} so'm`,
-        detail: `Tushum ${formatCompactMoney(finance?.profitLoss?.revenue)} | Xarajat ${formatCompactMoney(finance?.profitLoss?.expense)}`,
+        value: `${formatMoney(finance?.profitLoss?.net)} so'm`,
+        detail: `Tushum ${formatMoney(finance?.profitLoss?.revenue)} | Xarajat ${formatMoney(finance?.profitLoss?.expense)}`,
         meta:
           Number(finance?.profitLoss?.net || 0) >= 0
-            ? "Xarajatlardan keyin qolgan foyda"
-            : "Xarajatlar ko'proq bo'lgan",
+            ? "Kirimdan xarajat ayrilgan, oyliklar kiritilmagan"
+            : "Xarajatlar kirimdan ko'proq, oyliklar kiritilmagan",
       };
     case "finance.expenseBreakdown":
       return {
-        value: `${formatCompactMoney(finance?.expenseBreakdown?.totalAmount)} so'm`,
+        value: `${formatMoney(finance?.expenseBreakdown?.totalAmount)} so'm`,
         detail: `${Number(finance?.expenseBreakdown?.categoriesCount || 0)} ta yo'nalish`,
         meta: "Pul qayerlarga sarflangan",
       };
@@ -228,7 +219,7 @@ const getReportMetric = (key, sections = {}) => {
       return {
         value: `${Number(operations?.occupancyHistory?.occupancyPercent || 0)}%`,
         detail: `${Number(operations?.occupancyHistory?.occupiedRooms || 0)} / ${Number(operations?.occupancyHistory?.totalRooms || 0)} xona`,
-        meta: "Hozirgi bandlik holati",
+        meta: "Hozirgi bandlik holati, sanaga bog'liq emas",
       };
     case "operations.bookings":
       return {
@@ -239,14 +230,14 @@ const getReportMetric = (key, sections = {}) => {
     case "operations.checkoutDelays":
       return {
         value: `${Number(operations?.checkoutDelays?.count || 0)} ta`,
-        detail: `${formatCompactMoney(operations?.checkoutDelays?.totalDebt)} so'm`,
-        meta: "Kechikib chiqayotgan mijozlar qarzi",
+        detail: `${formatMoney(operations?.checkoutDelays?.totalDebt)} so'm`,
+        meta: "Tanlangan davrda kelib, hozir chiqishi kechikkanlar",
       };
     case "operations.hallBookings":
       return {
         value: `${Number(operations?.hallBookings?.count || 0)} ta`,
-        detail: `${formatCompactMoney(operations?.hallBookings?.totalAmount)} so'm`,
-        meta: `${formatCompactMoney(operations?.hallBookings?.totalDebt)} so'm qarz`,
+        detail: `${formatMoney(operations?.hallBookings?.totalAmount)} so'm`,
+        meta: `${formatMoney(operations?.hallBookings?.totalDebt)} so'm qarz`,
       };
     case "guests.guestFlow":
       return {
@@ -257,7 +248,7 @@ const getReportMetric = (key, sections = {}) => {
     case "guests.debtAging":
       return {
         value: `${Number(guests?.debtAging?.count || 0)} ta`,
-        detail: `${formatCompactMoney(guests?.debtAging?.totalDebt)} so'm`,
+        detail: `${formatMoney(guests?.debtAging?.totalDebt)} so'm`,
         meta: `${Number(guests?.debtAging?.over7Days || 0)} ta 7 kundan oshgan`,
       };
     case "guests.vipGuests":
@@ -276,12 +267,12 @@ const getReportMetric = (key, sections = {}) => {
       return {
         value: `${Number(guests?.loyalGuests?.repeatGuests || 0)} ta`,
         detail: "Qayta kelgan mijozlar",
-        meta: "Doimiy mijozlar soni",
+        meta: "Tanlangan davrda qayta kelgan mijozlar",
       };
     case "extra.servicesRevenue":
       return {
         value: `${Number(extra?.servicesRevenue?.count || 0)} ta`,
-        detail: `${formatCompactMoney(extra?.servicesRevenue?.totalAmount)} so'm`,
+        detail: `${formatMoney(extra?.servicesRevenue?.totalAmount)} so'm`,
         meta: `${Number(extra?.servicesRevenue?.activeServices || 0)} ta faol xizmat turi`,
       };
     case "extra.employeeActivity":
@@ -333,38 +324,37 @@ function ReportsPage() {
 
   const reportData = data?.innerData || {};
   const sections = reportData?.sections || {};
+  const arrivals = reportData?.arrivals || {};
   const dailyReport = dailyResponse?.innerData;
   const dailyGuestRows = dailyReport?.guests || [];
   const dailyExpenses = dailyReport?.expenses?.items || [];
 
   const quickHighlights = useMemo(() => {
-    const paid = Number(sections?.finance?.paymentRegistry?.totalAmount || 0);
-    const debt = Number(sections?.guests?.debtAging?.totalDebt || 0);
     return [
       {
-        title: "Umumiy balans",
-        text: "To'langan va to'lanishi kerak bo'lgan jami summa",
-        value: `${formatCompactMoney(paid + debt)} so'm`,
+        title: "Sotuv",
+        text: `${Number(arrivals.guestCount || 0)} ta kelgan mehmon uchun hisoblangan`,
+        value: `${formatMoney(arrivals.sales)} so'm`,
         icon: FiDollarSign,
       },
       {
         title: "To'langan",
-        text: `${Number(sections?.finance?.paymentRegistry?.count || 0)} ta to'lov`,
-        value: `${formatCompactMoney(paid)} so'm`,
+        text: `${Number(arrivals.paymentCount || 0)} ta to'lov`,
+        value: `${formatMoney(arrivals.paid)} so'm`,
         icon: FiBarChart2,
       },
       {
         title: "Qarzdorlik",
-        text: `${Number(sections?.guests?.debtAging?.count || 0)} ta qarzdor mijoz`,
-        value: `${formatCompactMoney(debt)} so'm`,
+        text: `${Number(arrivals.debtorCount || 0)} ta qarzdor mehmon`,
+        value: `${formatMoney(arrivals.debt)} so'm`,
         icon: FiShield,
       },
     ];
-  }, [sections]);
+  }, [arrivals]);
 
   const paymentMethodCards = useMemo(() => {
-    const total = Number(sections?.finance?.paymentRegistry?.totalAmount || 0);
-    const methods = sections?.finance?.paymentMethods || {};
+    const total = Number(arrivals.paid || 0);
+    const methods = arrivals.paymentMethods || {};
     const makeItem = (key, title, amount) => ({
       key,
       title,
@@ -377,7 +367,7 @@ function ReportsPage() {
       makeItem("click", "Click", methods.click),
       makeItem("transfer", "Bank o'tkazmasi", methods.transfer),
     ];
-  }, [sections]);
+  }, [arrivals]);
 
   const onReportRangeChange = (value) => {
     if (!value?.[0] || !value?.[1]) return;
@@ -618,7 +608,7 @@ function ReportsPage() {
                     <span className="reports-footer-icon">
                       <FiClipboard size={15} />
                     </span>
-                    Jami tushum:{" "}
+                    Tanlangan davrda tushgan pul:{" "}
                     {formatMoney(sections?.finance?.profitLoss?.revenue)} so'm.
                     Jami xarajat:{" "}
                     {formatMoney(sections?.finance?.profitLoss?.expense)} so'm.
