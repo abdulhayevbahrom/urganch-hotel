@@ -271,8 +271,8 @@ function GuestsPage({ tab = "active" }) {
     roomNumber: "",
     floor: "",
     category: "",
-    startDate: "",
-    endDate: "",
+    startDate: tab === "history" ? dayjs().startOf("month").format("YYYY-MM-DD") : "",
+    endDate: tab === "history" ? dayjs().endOf("month").format("YYYY-MM-DD") : "",
   });
 
   const shouldLoadVipRequests = tab === "active";
@@ -1218,6 +1218,26 @@ function GuestsPage({ tab = "active" }) {
                   Umumiy to'lov
                 </Button>
                   </div>
+              </div>
+            ) : null}
+            {tab === "history" ? (
+              <div className="guests-history-totals" aria-live="polite">
+                <div className="guests-history-stat">
+                  <span>Topilgan mehmonlar</span>
+                  <strong>{Number(pagination.total || 0).toLocaleString("uz-UZ")} ta</strong>
+                </div>
+                <div className="guests-history-stat">
+                  <span>Jami sotuv</span>
+                  <strong>{formatMoney(guestsPayload.historyTotals?.sales)}</strong>
+                </div>
+                <div className="guests-history-stat">
+                  <span>To‘langan</span>
+                  <strong>{formatMoney(guestsPayload.historyTotals?.paid)}</strong>
+                </div>
+                <div className="guests-history-stat guests-history-stat-debt">
+                  <span>Qarz</span>
+                  <strong>{formatMoney(guestsPayload.historyTotals?.debt)}</strong>
+                </div>
               </div>
             ) : null}
             <div className="table-wrap guests-table-wrap">
