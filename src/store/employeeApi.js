@@ -406,6 +406,10 @@ export const employeeApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["Cash"],
     }),
+    createCashExpense: builder.mutation({
+      query: (body) => ({ url: "/cash/expense", method: "POST", body }),
+      invalidatesTags: ["Cash", "Expense", "Dashboard"],
+    }),
     decideCashClosure: builder.mutation({
       query: ({ id, ...body }) => ({
         url: `/cash/closures/${id}/decision`,
@@ -536,6 +540,7 @@ export const {
   useGetCashSummaryQuery,
   useGetDailyCashControlQuery,
   useCloseCashMutation,
+  useCreateCashExpenseMutation,
   useDecideCashClosureMutation,
   useGetReportsSummaryQuery,
   useGetDailyReportQuery,

@@ -7,6 +7,7 @@ import {
   Modal,
   Pagination,
   Popconfirm,
+  Select,
   Tabs,
   Tag,
 } from "antd";
@@ -22,11 +23,13 @@ import {
 } from "react-icons/fi";
 import {
   useCloseCashMutation,
+  useCreateCashExpenseMutation,
   useDecideCashClosureMutation,
   useAddGuestPaymentMutation,
   useGetCashSummaryQuery,
   useGetDailyCashControlQuery,
   useGetGuestsQuery,
+  useGetEmployeesQuery,
 } from "../store/employeeApi";
 import PageLoader from "../components/PageLoader";
 import {
@@ -86,10 +89,15 @@ function CashPage() {
   );
   const [form] = Form.useForm();
   const [paymentForm] = Form.useForm();
+  const [expenseForm] = Form.useForm();
+  const expenseCategory = Form.useWatch("category", expenseForm);
+  const { data: employeesData } = useGetEmployeesQuery(undefined, { skip: !isCashier });
+  const employees = Array.isArray(employeesData?.innerData) ? employeesData.innerData : [];
   const [decisionForm] = Form.useForm();
   const paymentParts = Form.useWatch("payments", paymentForm) || {};
   const closingAmounts = Form.useWatch("amounts", form) || {};
   const [closingOpen, setClosingOpen] = useState(false);
+  const [expenseOpen, setExpenseOpen] = useState(false);
   const [paymentGuest, setPaymentGuest] = useState(null);
   const [decision, setDecision] = useState(null);
   const [openPage, setOpenPage] = useState(1);
@@ -159,6 +167,7 @@ function CashPage() {
     token,
   ]);
   const [closeCash, { isLoading: closing }] = useCloseCashMutation();
+  const [createCashExpense, { isLoading: addingExpense }] = useCreateCashExpenseMutation();
   const [addGuestPayment, { isLoading: addingPayment }] =
     useAddGuestPaymentMutation();
   const [decideClosure, { isLoading: deciding }] =
@@ -167,6 +176,8 @@ function CashPage() {
   const payload = data?.innerData || {};
   const open = payload.open || {};
   const totals = open.totals || {};
+  const lifetime = payload.lifetime || {};
+  const cashExpenses = Array.isArray(payload.cashExpenses) ? payload.cashExpenses : [];
   const transactions = Array.isArray(open.transactions)
     ? open.transactions
     : [];
@@ -220,13 +231,12 @@ function CashPage() {
 
   const totalCards = useMemo(
     () => [
-      { label: canApprove ? "Barchasi" : "Mening kassam", value: displayedTotals.total },
-      { label: "Naqd", value: displayedTotals.naqd },
-      { label: "Karta", value: displayedTotals.karta },
-      { label: "Click", value: displayedTotals.click },
-      { label: "Bank", value: displayedTotals.bank },
+      { label: "Naqd pul", value: displayedTotals.naqd, tone: "cash" },
+      { label: "Karta", value: displayedTotals.karta, tone: "card" },
+      { label: "Click", value: displayedTotals.click, tone: "click" },
+      { label: "Bank", value: displayedTotals.bank, tone: "bank" },
     ],
-    [canApprove, displayedTotals],
+    [displayedTotals],
   );
 
   const openCloseModal = () => {
@@ -238,6 +248,18 @@ function CashPage() {
       note: "",
     });
     setClosingOpen(true);
+  };
+
+  const submitExpense = async (values) => {
+    try {
+      const body = values.category === "Oylik" ? values : (({ employeeId, month, ...rest }) => rest)(values);
+      const result = await createCashExpense(body).unwrap();
+      toast.success(result?.message || "Xarajat qo'shildi");
+      expenseForm.resetFields();
+      setExpenseOpen(false);
+    } catch (error) {
+      toast.error(error?.data?.message || "Xarajatni saqlashda xatolik");
+    }
   };
 
   const submitClose = async (values) => {
@@ -330,6 +352,7 @@ function CashPage() {
         {isCashier ? (
           <div className="table-toolbar cash-toolbar">
             <div className="toolbar-actions">
+              <Button className="hotel-primary-btn" onClick={() => setExpenseOpen(true)} disabled={Number(totals.total || 0) <= 0}>Xarajat qilish</Button>
               <Button
                 className="hotel-primary-btn"
                 icon={<FiSend />}
@@ -342,18 +365,45 @@ function CashPage() {
           </div>
         ) : null}
 
-        <div className="cash-summary-grid">
+        <div className="cash-summary-heading">
+          <h2>{canApprove ? "Ochiq kassalarda qolgan pul" : "Mening kassamda qolgan pul"}</h2>
+          <p>Hozir kassirlar qo'lida qolgan summa to'lov turi bo'yicha.</p>
+        </div>
+        <div className="cash-summary-grid cash-method-grid">
           {totalCards.map((item) => (
-            <div className="cash-summary-card" key={item.label}>
+            <div className={`cash-summary-card cash-tone-${item.tone}`} key={item.label}>
               <span>{item.label}</span>
               <strong>{formatMoney(item.value)} so'm</strong>
             </div>
           ))}
         </div>
+        <div className="cash-summary-heading">
+          <h2>{canApprove ? "Barcha kassirlar bo'yicha umumiy hisob" : "Mening umumiy hisobim"}</h2>
+          <p>Barcha vaqtdagi tushum va xarajatlar. Kassadagi qoldiqda topshirishga yuborilgan pullar ham hisobga olingan.</p>
+        </div>
+        <div className="cash-summary-grid cash-ledger-grid">
+          <div className="cash-summary-card cash-tone-income"><span>Jami tushum</span><strong>{formatMoney(lifetime.income)} so'm</strong><small>Kassir qabul qilgan pullar</small></div>
+          <div className="cash-summary-card cash-tone-expense"><span>Jami xarajat</span><strong>{formatMoney(lifetime.spent)} so'm</strong><small>Kassadan sarflangan pullar</small></div>
+          <div className="cash-summary-card cash-tone-submitted"><span>Tasdiqlash kutilmoqda</span><strong>{formatMoney(lifetime.pending)} so'm</strong></div>
+          <div className="cash-summary-card cash-tone-balance"><span>{canApprove ? "Kassirlarda qoldi" : "Kassamda qoldi"}</span><strong>{formatMoney(displayedTotals.total)} so'm</strong><small>Hozir sarflash yoki topshirish mumkin</small></div>
+        </div>
 
         <Tabs
           className="cash-tabs"
           items={[
+            {
+              key: "cash-expenses",
+              label: `Kassa xarajatlari (${cashExpenses.length})`,
+              children: (
+                <section className="cash-section">
+                  <div className="cash-section-head"><h3>Kassadan qilingan xarajatlar</h3></div>
+                  <div className="table-wrap"><table className="table"><thead><tr><th>Sana</th><th>Kassir</th><th>Turi</th><th>Nomi</th><th>To'lov turi</th><th>Summa</th><th>Izoh</th></tr></thead><tbody>
+                    {cashExpenses.map((item) => <tr key={item._id}><td>{formatDateTime(item.spentAt)}</td><td>{formatActor(item.createdBy)}</td><td>{item.category}</td><td>{item.title}</td><td>{paymentTypeLabel[item.paymentType]}</td><td>{formatMoney(item.amount)} so'm</td><td>{item.note || "-"}</td></tr>)}
+                    {!cashExpenses.length ? <tr><td colSpan={7} className="table-empty">Xarajat yo'q</td></tr> : null}
+                  </tbody></table></div>
+                </section>
+              ),
+            },
             ...(canApprove
               ? [
                   {
@@ -371,6 +421,8 @@ function CashPage() {
                               <tr>
                                 <th>Kassir</th>
                                 <th>To'lovlar</th>
+                                <th>Tushum</th>
+                                <th>Xarajat</th>
                                 <th>Naqd</th>
                                 <th>Karta</th>
                                 <th>Click</th>
@@ -383,6 +435,8 @@ function CashPage() {
                                 <tr key={item._id || formatActor(item.cashier)}>
                                   <td>{formatActor(item.cashier)}</td>
                                   <td>{Number(item.count || 0)} ta</td>
+                                  <td>{formatMoney(item.income?.total)} so'm</td>
+                                  <td>{formatMoney(item.spent?.total)} so'm</td>
                                   <td>{formatMoney(item.naqd)} so'm</td>
                                   <td>{formatMoney(item.karta)} so'm</td>
                                   <td>{formatMoney(item.click)} so'm</td>
@@ -392,7 +446,7 @@ function CashPage() {
                               ))}
                               {!cashierSummaries.length ? (
                                 <tr>
-                                  <td className="table-empty" colSpan={7}>
+                                  <td className="table-empty" colSpan={9}>
                                     Ochiq kassalar yo'q
                                   </td>
                                 </tr>
@@ -868,6 +922,29 @@ function CashPage() {
           ]}
         />
       </div>
+
+      <Modal open={expenseOpen} onCancel={() => setExpenseOpen(false)} footer={null} title="Kassadan xarajat qilish" destroyOnHidden rootClassName="employee-modal-theme cash-modal-theme">
+        <Form form={expenseForm} layout="vertical" onFinish={submitExpense} initialValues={{ category: "Boshqa", paymentType: "naqd" }}>
+          <Form.Item name="category" label="Xarajat turi" rules={[{ required: true }]}>
+            <Select options={["Oylik", "Xo'jalik", "Ta'mirlash", "Boshqa"].map((value) => ({ value, label: value }))} />
+          </Form.Item>
+          {expenseCategory === "Oylik" ? <>
+            <Form.Item name="employeeId" label="Xodim" rules={[{ required: true, message: "Xodimni tanlang" }]}>
+              <Select showSearch optionFilterProp="label" options={employees.map((employee) => ({ value: employee._id, label: `${employee.firstname} ${employee.lastname}` }))} />
+            </Form.Item>
+            <Form.Item name="month" label="Oylik oyi" rules={[{ required: true, message: "Oyni tanlang" }]}>
+              <Input type="month" />
+            </Form.Item>
+          </> : null}
+          <Form.Item name="title" label="Nomi" rules={[{ required: true, min: 2, message: "Xarajat nomini kiriting" }]}><Input maxLength={150} /></Form.Item>
+          <Form.Item name="paymentType" label="To'lov turi" rules={[{ required: true }]}><Select options={Object.entries(paymentTypeLabel).map(([value, label]) => ({ value, label }))} /></Form.Item>
+          <Form.Item name="amount" label="Summa" rules={[{ required: true, type: "number", min: 1, message: "Summani kiriting" }]}>
+            <InputNumber min={1} precision={0} style={{ width: "100%" }} onKeyDown={blockNonIntegerKeys} onPaste={preventInvalidAmountPaste} />
+          </Form.Item>
+          <Form.Item name="note" label="Izoh"><Input.TextArea rows={3} maxLength={500} /></Form.Item>
+          <Button type="primary" htmlType="submit" loading={addingExpense}>Saqlash</Button>
+        </Form>
+      </Modal>
 
       <Modal
         open={closingOpen}

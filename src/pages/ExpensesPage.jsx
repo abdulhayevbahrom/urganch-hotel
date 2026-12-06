@@ -379,6 +379,7 @@ function ExpensesPage() {
                       <td data-label="Tanlash" className="expense-select-column">
                         <input
                           type="checkbox"
+                          disabled={expense.cashRegister}
                           aria-label={`${expense.title} xarajatini tanlash`}
                           checked={selectedExpenseIds.includes(expense._id)}
                           onChange={(event) =>
@@ -400,7 +401,7 @@ function ExpensesPage() {
                       </td>
                       <td data-label="Izoh">{expense.note || "-"}</td>
                       <td data-label="Amal">
-                        <div className="table-action-wrap">
+                        {expense.cashRegister ? <span>Kassa yozuvi</span> : <div className="table-action-wrap">
                           <button
                             className="icon-btn"
                             onClick={() => openEditModal(expense)}
@@ -424,7 +425,7 @@ function ExpensesPage() {
                               <FiTrash2 size={16} />
                             </button>
                           </Popconfirm>
-                        </div>
+                        </div>}
                       </td>
                     </tr>
                   ))}

@@ -643,7 +643,7 @@ function DashboardPage() {
             {formatMoney(kpis?.monthlyExpenses)} <span>so'm</span>
           </div>
           <div className="dashboard-kpi-meta neutral">
-            Oyliklardan tashqari xarajatlar
+            Kassadan berilgan oylik ham kiritilgan
           </div>
         </article>
 
