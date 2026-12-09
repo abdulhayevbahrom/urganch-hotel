@@ -1,12 +1,11 @@
 import "./booking-confirmation.css";
 import istiqlolHotelLogo from "../assets/istiqlol-hotel-logo.png";
-import istiqlolHotelMap from "../assets/istiqlol-hotel-map.png";
 
-const HOTEL_ADDRESS = "Наманганская область, г. Наманган, ул. Ислама Каримова, д. 20";
-const HOTEL_PHONE = "+998 78 223 00 15 Администратор 24/7";
+const HOTEL_ADDRESS = "г. Ургенч, ул. Тинчлик, 31/1";
+const HOTEL_PHONE = "+998 97 360 06 05";
 const HOTEL_EMAIL = "hotel.istiqlol@mail.ru";
 const HOTEL_URL = "https://istiqlolhotel.uz";
-const HOTEL_MAP_URL = "https://www.google.com/maps/search/?api=1&query=40.995713%2C71.588813";
+const HOTEL_MAP_URL = "https://www.google.com/maps/search/?api=1&query=Urganch%20Tinchlik%20ko%27chasi%2031%2F1";
 const PURPLE = "#4c2cac";
 const ROOM_CATEGORY_LABELS = {
   standart: "Стандартный номер",
@@ -244,9 +243,8 @@ function BookingConfirmation({ guest, hotelName = "Mehmonxona nomi" }) {
 
           <section className="booking-location">
             <h2>Местоположение <a href={HOTEL_URL} target="_blank" rel="noreferrer">{displayHotelName}</a></h2>
-            <dl><dt>Адрес:</dt><dd>{HOTEL_ADDRESS}</dd><dt>Координаты:</dt><dd>40.995713, 71.588813</dd><dt>Как добраться:</dt><dd>2.6 км Афсоналар Вэлли Парк, 2 км Парк имени Бабура</dd></dl>
+            <dl><dt>Адрес:</dt><dd>{HOTEL_ADDRESS}</dd></dl>
             <div className="booking-map">
-              <img src={istiqlolHotelMap} alt={`Карта расположения ${displayHotelName}`} />
               <a
                 className="booking-map-link"
                 href={HOTEL_MAP_URL}
@@ -254,7 +252,7 @@ function BookingConfirmation({ guest, hotelName = "Mehmonxona nomi" }) {
                 rel="noreferrer"
                 aria-label={`Открыть расположение ${displayHotelName} в Google Maps`}
                 title="Открыть в Google Maps"
-              />
+              >{HOTEL_ADDRESS}<br />Открыть в Google Maps</a>
             </div>
           </section>
 

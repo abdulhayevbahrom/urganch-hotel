@@ -164,6 +164,8 @@ const normalizePhoneInput = (value) => {
 
 const formatMoney = (value) =>
   `${Number(value || 0).toLocaleString("uz-UZ")} so'm`;
+const formatReceiptMoney = (value) =>
+  Number(value || 0).toLocaleString("de-DE");
 
 const getPayableAmount = (guest) =>
   Math.max(
@@ -466,7 +468,7 @@ function GuestsPage({ tab = "active" }) {
     content: () => receiptRef.current,
     documentTitle: "Tolov-check",
     pageStyle: `
-      @page { size: 80mm auto; margin: 4mm; }
+      @page { size: A4 portrait; margin: 12mm; }
       body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     `,
   });
@@ -608,6 +610,27 @@ function GuestsPage({ tab = "active" }) {
     setIsHistoryModalOpen(false);
   };
 
+  const reprintPaymentReceipt = (payment) => {
+    if (!historyGuest || !payment) return;
+    const acceptedBy = historyGuest.acceptedBy || {};
+    setReceiptData({
+      guestName: `${historyGuest.firstname || ""} ${historyGuest.lastname || ""}`.trim(),
+      roomNumber: historyGuest.room?.roomNumber || "-",
+      checkInAt: historyGuest.checkInAt,
+      checkOutAt: historyGuest.checkOutAt || historyGuest.checkoutDueAt,
+      stayDays: historyGuest.stayDays || 1,
+      paymentType: payment.type,
+      amount: payment.amount,
+      receiptNumber: payment.receiptNumber,
+      createdAt: payment.createdAt,
+      acceptedBy:
+        `${acceptedBy.firstname || ""} ${acceptedBy.lastname || ""}`.trim() ||
+        acceptedBy.login ||
+        "-",
+    });
+    setTimeout(() => printReceipt(), 200);
+  };
+
   const openPaymentEditModal = (payment, index) => {
     if (!historyGuest) return;
     setEditingPayment({
@@ -686,14 +709,27 @@ function GuestsPage({ tab = "active" }) {
           updatedGuest?.room?.roomNumber ||
           paymentGuest?.room?.roomNumber ||
           "-",
+        checkInAt: updatedGuest?.checkInAt || paymentGuest?.checkInAt,
+        checkOutAt:
+          updatedGuest?.checkOutAt ||
+          updatedGuest?.checkoutDueAt ||
+          paymentGuest?.checkOutAt ||
+          paymentGuest?.checkoutDueAt,
+        stayDays: updatedGuest?.stayDays || paymentGuest?.stayDays || 1,
         paymentType: values.type,
         amount: paymentAmount,
+        receiptNumber: lastPayment?.receiptNumber,
         remainingDebt: Number(updatedGuest?.debtAmount || 0),
         note: String(values.note || "").trim(),
         createdAt: lastPayment?.createdAt || new Date().toISOString(),
         cashier:
           `${user?.firstname || ""} ${user?.lastname || ""}`.trim() ||
           user?.login ||
+          "-",
+        acceptedBy:
+          `${updatedGuest?.acceptedBy?.firstname || paymentGuest?.acceptedBy?.firstname || ""} ${updatedGuest?.acceptedBy?.lastname || paymentGuest?.acceptedBy?.lastname || ""}`.trim() ||
+          updatedGuest?.acceptedBy?.login ||
+          paymentGuest?.acceptedBy?.login ||
           "-",
       });
       toast.success(result?.message || "To'lov qo'shildi");
@@ -1099,7 +1135,9 @@ function GuestsPage({ tab = "active" }) {
                     { label: "UZB", value: "uzb" },
                     { label: "Chet ellik", value: "chetellik" },
                   ]}
-                  onChange={(value) => onFilterChange({ guestType: value || "" })}
+                  onChange={(value) =>
+                    onFilterChange({ guestType: value || "" })
+                  }
                 />
                 <Select
                   allowClear
@@ -1116,7 +1154,9 @@ function GuestsPage({ tab = "active" }) {
                   placeholder="Xona raqami"
                   value={filters.roomNumber || undefined}
                   options={roomNumberOptions}
-                  onChange={(value) => onFilterChange({ roomNumber: value || "" })}
+                  onChange={(value) =>
+                    onFilterChange({ roomNumber: value || "" })
+                  }
                 />
                 <Select
                   allowClear
@@ -1130,7 +1170,9 @@ function GuestsPage({ tab = "active" }) {
                   placeholder="Kategoriya"
                   value={filters.category || undefined}
                   options={categoryOptions}
-                  onChange={(value) => onFilterChange({ category: value || "" })}
+                  onChange={(value) =>
+                    onFilterChange({ category: value || "" })
+                  }
                 />
                 <RangePicker
                   style={{ width: "100%" }}
@@ -1139,8 +1181,12 @@ function GuestsPage({ tab = "active" }) {
                   format="YYYY-MM-DD"
                   onChange={(values) =>
                     onFilterChange({
-                      startDate: values?.[0] ? values[0].format("YYYY-MM-DD") : "",
-                      endDate: values?.[1] ? values[1].format("YYYY-MM-DD") : "",
+                      startDate: values?.[0]
+                        ? values[0].format("YYYY-MM-DD")
+                        : "",
+                      endDate: values?.[1]
+                        ? values[1].format("YYYY-MM-DD")
+                        : "",
                     })
                   }
                 />
@@ -1173,9 +1219,7 @@ function GuestsPage({ tab = "active" }) {
               <div className="guests-bulk-actions">
                 <Checkbox
                   checked={allVisibleSelected}
-                  indeterminate={
-                    selectedGuestCount > 0 && !allVisibleSelected
-                  }
+                  indeterminate={selectedGuestCount > 0 && !allVisibleSelected}
                   onChange={(e) => {
                     setSelectedGuestIds(
                       e.target.checked
@@ -1184,59 +1228,67 @@ function GuestsPage({ tab = "active" }) {
                     );
                   }}
                 >
-                  Barchasi  |
+                  Barchasi |
                   <span className="guests-bulk-count">
                     Jami: {pagination.total || 0}
                   </span>
                 </Checkbox>
-                <div style={{display: "flex", gap: "10px"}}>
-                <Button
-                  className="hotel-primary-btn"
-                  loading={bulkCheckingOut}
-                  disabled={!selectedGuestIds.length}
-                  onClick={onBulkCheckout}
+                <div style={{ display: "flex", gap: "10px" }}>
+                  <Button
+                    className="hotel-primary-btn"
+                    loading={bulkCheckingOut}
+                    disabled={!selectedGuestIds.length}
+                    onClick={onBulkCheckout}
                   >
-                  Checkout qilish ({selectedGuestIds.length})
-                </Button>
-                <Button
-                  className="hotel-primary-btn"
-                  disabled={
-                    !selectedGuestIds.length ||
-                    hasBookedGroupGuestsSelected ||
-                    hasGuestsFromMultipleRooms ||
-                    paying
-                  }
-                  title={
-                    hasBookedGroupGuestsSelected
-                      ? "Guruh bronlari uchun to'lov Guruhlar bo'limida qilinadi"
-                      : hasGuestsFromMultipleRooms
-                      ? "Umumiy to'lov faqat bitta xonadagi mijozlar uchun"
-                      : "Umumiy to'lov"
-                  }
-                  onClick={openBulkPaymentModal}
-                >
-                  Umumiy to'lov
-                </Button>
-                  </div>
+                    Checkout qilish ({selectedGuestIds.length})
+                  </Button>
+                  <Button
+                    className="hotel-primary-btn"
+                    disabled={
+                      !selectedGuestIds.length ||
+                      hasBookedGroupGuestsSelected ||
+                      hasGuestsFromMultipleRooms ||
+                      paying
+                    }
+                    title={
+                      hasBookedGroupGuestsSelected
+                        ? "Guruh bronlari uchun to'lov Guruhlar bo'limida qilinadi"
+                        : hasGuestsFromMultipleRooms
+                          ? "Umumiy to'lov faqat bitta xonadagi mijozlar uchun"
+                          : "Umumiy to'lov"
+                    }
+                    onClick={openBulkPaymentModal}
+                  >
+                    Umumiy to'lov
+                  </Button>
+                </div>
               </div>
             ) : null}
             {tab === "history" ? (
               <div className="guests-history-totals" aria-live="polite">
                 <div className="guests-history-stat">
                   <span>Topilgan mehmonlar</span>
-                  <strong>{Number(pagination.total || 0).toLocaleString("uz-UZ")} ta</strong>
+                  <strong>
+                    {Number(pagination.total || 0).toLocaleString("uz-UZ")} ta
+                  </strong>
                 </div>
                 <div className="guests-history-stat">
                   <span>Jami sotuv</span>
-                  <strong>{formatMoney(guestsPayload.historyTotals?.sales)}</strong>
+                  <strong>
+                    {formatMoney(guestsPayload.historyTotals?.sales)}
+                  </strong>
                 </div>
                 <div className="guests-history-stat">
                   <span>To‘langan</span>
-                  <strong>{formatMoney(guestsPayload.historyTotals?.paid)}</strong>
+                  <strong>
+                    {formatMoney(guestsPayload.historyTotals?.paid)}
+                  </strong>
                 </div>
                 <div className="guests-history-stat guests-history-stat-debt">
                   <span>Qarz</span>
-                  <strong>{formatMoney(guestsPayload.historyTotals?.debt)}</strong>
+                  <strong>
+                    {formatMoney(guestsPayload.historyTotals?.debt)}
+                  </strong>
                 </div>
               </div>
             ) : null}
@@ -1290,9 +1342,7 @@ function GuestsPage({ tab = "active" }) {
                           <strong>
                             {guest.firstname} {guest.lastname}
                           </strong>
-                          {guest.email ? (
-                            <small>{guest.email}</small>
-                          ) : null}
+                          {guest.email ? <small>{guest.email}</small> : null}
                           {guest.group ? (
                             <Tag color="cyan">Guruh: {guest.group.name}</Tag>
                           ) : null}
@@ -1311,13 +1361,17 @@ function GuestsPage({ tab = "active" }) {
                         <b>{guest.room?.roomNumber || "-"}</b>
                         <br />
                         <span className="room-floor">
-                          {guest.room?.korpus
-                            ? `${guest.room.korpus}`
-                            : "-"}
-                          {guest.room?.floor ? ` · ${guest.room.floor}-qavat` : ""}
+                          {guest.room?.korpus ? `${guest.room.korpus}` : "-"}
+                          {guest.room?.floor
+                            ? ` · ${guest.room.floor}-qavat`
+                            : ""}
                         </span>
                       </td>
-                      <td data-label={tab === "history" ? "Kunlar" : "Yashash muddati"}>
+                      <td
+                        data-label={
+                          tab === "history" ? "Kunlar" : "Yashash muddati"
+                        }
+                      >
                         <div className="guest-days-cell">
                           <strong>
                             {tab === "history"
@@ -1327,7 +1381,8 @@ function GuestsPage({ tab = "active" }) {
                                   hotelSettings?.checkoutTime || "12:00",
                                   hotelSettings?.checkinTime || "09:00",
                                 )
-                              : guest.stayDays || 1} kun
+                              : guest.stayDays || 1}{" "}
+                            kun
                           </strong>
                           <small>
                             {tab === "history"
@@ -1343,7 +1398,7 @@ function GuestsPage({ tab = "active" }) {
                       <td data-label="Kunlik">
                         {Number(
                           tab === "active"
-                            ? guest.currentDailyRate ?? guest.dailyRate
+                            ? (guest.currentDailyRate ?? guest.dailyRate)
                             : guest.dailyRate || 0,
                         ).toLocaleString()}
                       </td>
@@ -1363,7 +1418,10 @@ function GuestsPage({ tab = "active" }) {
                         </div>
                       </td>
                       {tab === "history" ? (
-                        <td className="guest-date-time" data-label="Chiqqan sana">
+                        <td
+                          className="guest-date-time"
+                          data-label="Chiqqan sana"
+                        >
                           {formatDateTime(guest.checkOutAt)}
                         </td>
                       ) : null}
@@ -1530,10 +1588,7 @@ function GuestsPage({ tab = "active" }) {
                               onConfirm={() => onDelete(guest._id)}
                               overlayClassName="hotel-popconfirm"
                             >
-                              <button
-                                className="icon-btn"
-                                title="O'chirish"
-                              >
+                              <button className="icon-btn" title="O'chirish">
                                 <FiTrash2 size={16} />
                               </button>
                             </Popconfirm>
@@ -1545,7 +1600,9 @@ function GuestsPage({ tab = "active" }) {
                   {guests.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={tab === "history" ? 16 : tab === "active" ? 15 : 14}
+                        colSpan={
+                          tab === "history" ? 16 : tab === "active" ? 15 : 14
+                        }
                         className="table-empty"
                       >
                         Hech narsa topilmadi
@@ -1831,7 +1888,12 @@ function GuestsPage({ tab = "active" }) {
             <Form.Item
               name="serviceId"
               label="Mini bar mahsuloti / xizmat"
-              rules={[{ required: true, message: "Mahsulot yoki xizmat tanlash majburiy" }]}
+              rules={[
+                {
+                  required: true,
+                  message: "Mahsulot yoki xizmat tanlash majburiy",
+                },
+              ]}
             >
               <Select
                 showSearch
@@ -1971,7 +2033,12 @@ function GuestsPage({ tab = "active" }) {
             <Form.Item
               name="organizationInn"
               label="Tashkilot INN"
-              rules={[{ pattern: /^\d{9}$/, message: "INN 9 ta raqamdan iborat bo'lishi kerak" }]}
+              rules={[
+                {
+                  pattern: /^\d{9}$/,
+                  message: "INN 9 ta raqamdan iborat bo'lishi kerak",
+                },
+              ]}
             >
               <Input
                 inputMode="numeric"
@@ -2055,19 +2122,38 @@ function GuestsPage({ tab = "active" }) {
                   {fields.map((field) => (
                     <div
                       className={`guest-daily-rate-row ${
-                        Number(editForm.getFieldValue(["dailyRates", field.name, "day"]) || field.name + 1) === editGuestCurrentDay
+                        Number(
+                          editForm.getFieldValue([
+                            "dailyRates",
+                            field.name,
+                            "day",
+                          ]) || field.name + 1,
+                        ) === editGuestCurrentDay
                           ? "is-current-day"
                           : ""
                       }`}
                       key={field.key}
                     >
                       <span>
-                        {editForm.getFieldValue(["dailyRates", field.name, "day"]) || field.name + 1}-kun
-                        {Number(editForm.getFieldValue(["dailyRates", field.name, "day"]) || field.name + 1) === editGuestCurrentDay
+                        {editForm.getFieldValue([
+                          "dailyRates",
+                          field.name,
+                          "day",
+                        ]) || field.name + 1}
+                        -kun
+                        {Number(
+                          editForm.getFieldValue([
+                            "dailyRates",
+                            field.name,
+                            "day",
+                          ]) || field.name + 1,
+                        ) === editGuestCurrentDay
                           ? " · Bugun"
                           : ""}
                       </span>
-                      <Form.Item name={[field.name, "day"]} hidden><Input /></Form.Item>
+                      <Form.Item name={[field.name, "day"]} hidden>
+                        <Input />
+                      </Form.Item>
                       <Form.Item
                         name={[field.name, "amount"]}
                         rules={[{ required: true, message: "Narx majburiy" }]}
@@ -2077,8 +2163,15 @@ function GuestsPage({ tab = "active" }) {
                           min={0}
                           precision={0}
                           style={{ width: "100%" }}
-                          formatter={(value) => String(value || "").replace(/\B(?=(\d{3})+(?!\d))/g, " ")}
-                          parser={(value) => String(value || "").replace(/[^\d]/g, "")}
+                          formatter={(value) =>
+                            String(value || "").replace(
+                              /\B(?=(\d{3})+(?!\d))/g,
+                              " ",
+                            )
+                          }
+                          parser={(value) =>
+                            String(value || "").replace(/[^\d]/g, "")
+                          }
                           onKeyDown={blockNonIntegerKeys}
                           onChange={(value) =>
                             editForm.setFieldValue(
@@ -2096,7 +2189,9 @@ function GuestsPage({ tab = "active" }) {
             <Form.Item
               name="checkInAt"
               label="Kelgan sana vaqti"
-              rules={[{ required: true, message: "Kelgan sana vaqti majburiy" }]}
+              rules={[
+                { required: true, message: "Kelgan sana vaqti majburiy" },
+              ]}
             >
               <DatePicker
                 style={{ width: "100%" }}
@@ -2125,7 +2220,9 @@ function GuestsPage({ tab = "active" }) {
                         return Promise.resolve();
                       }
                       return Promise.reject(
-                        new Error("Checkout kelgan sanadan oldin bo'lishi mumkin emas"),
+                        new Error(
+                          "Checkout kelgan sanadan oldin bo'lishi mumkin emas",
+                        ),
                       );
                     },
                   }),
@@ -2163,11 +2260,7 @@ function GuestsPage({ tab = "active" }) {
               <Form.Item name="vip" label=" " valuePropName="checked">
                 <Checkbox>VIP so'rov yuborish</Checkbox>
               </Form.Item>
-              <Form.Item
-                name="isBlacklisted"
-                label=" "
-                valuePropName="checked"
-              >
+              <Form.Item name="isBlacklisted" label=" " valuePropName="checked">
                 <Checkbox>Qora ro'yxatga olish</Checkbox>
               </Form.Item>
             </div>
@@ -2218,7 +2311,10 @@ function GuestsPage({ tab = "active" }) {
               Mini bar / xizmat qo'shish
             </Button>
           </div>
-          <div className="table-wrap history-payments-wrap" style={{ marginBottom: 14 }}>
+          <div
+            className="table-wrap history-payments-wrap"
+            style={{ marginBottom: 14 }}
+          >
             <table className="table history-payments-table">
               <thead>
                 <tr>
@@ -2236,7 +2332,9 @@ function GuestsPage({ tab = "active" }) {
                   <tr key={`${service.usedAt || service.name}-${index}`}>
                     <td data-label="#">{index + 1}</td>
                     <td data-label="Xizmat">{service.name || "-"}</td>
-                    <td data-label="Kategoriya">{service.category || "Boshqa"}</td>
+                    <td data-label="Kategoriya">
+                      {service.category || "Boshqa"}
+                    </td>
                     <td data-label="Narx">
                       {Number(service.price || 0).toLocaleString()}
                     </td>
@@ -2251,7 +2349,10 @@ function GuestsPage({ tab = "active" }) {
                         okText="Olib tashlash"
                         cancelText="Bekor"
                         onConfirm={() => onDeleteService(index)}
-                        okButtonProps={{ danger: true, loading: deletingService }}
+                        okButtonProps={{
+                          danger: true,
+                          loading: deletingService,
+                        }}
                         overlayClassName="hotel-popconfirm"
                       >
                         <button className="icon-btn danger" type="button">
@@ -2287,13 +2388,25 @@ function GuestsPage({ tab = "active" }) {
                 {(historyGuest?.payments || []).map((payment, index) => (
                   <tr key={`${payment.createdAt}-${index}`}>
                     <td data-label="#">{index + 1}</td>
-                    <td data-label="Sana">{formatDateTime(payment.createdAt)}</td>
+                    <td data-label="Sana">
+                      {formatDateTime(payment.createdAt)}
+                    </td>
                     <td data-label="Turi">{payment.type}</td>
                     <td data-label="Summa">
                       {Number(payment.amount || 0).toLocaleString()}
                     </td>
                     <td data-label="Izoh">{payment.note || "-"}</td>
                     <td data-label="Amal">
+                      <div className="payment-history-actions">
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => reprintPaymentReceipt(payment)}
+                        title="To'lov chekini qayta chiqarish"
+                        aria-label="To'lov chekini qayta chiqarish"
+                      >
+                        <FiPrinter size={14} />
+                      </button>
                       <button
                         type="button"
                         className="icon-btn"
@@ -2302,6 +2415,7 @@ function GuestsPage({ tab = "active" }) {
                       >
                         <FiEdit2 size={14} />
                       </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -2381,71 +2495,96 @@ function GuestsPage({ tab = "active" }) {
         </Modal>
       ) : null}
 
-      {/* 80mm to'lov cheki uchun yashirin print blok */}
+      {/* A4 to'lov cheki uchun yashirin print blok */}
       <div style={{ position: "absolute", left: "-99999px", top: 0 }}>
-        <div ref={receiptRef} className="payment-receipt-80mm">
-          {hotelSettings?.logo ? (
-            <div className="receipt-logo-wrap">
-              <img
-                src={hotelSettings.logo}
-                alt="Hotel logo"
-                className="receipt-logo"
-              />
+        <div ref={receiptRef} className="payment-receipt-a4">
+          <div className="payment-receipt-frame">
+            <header className="payment-receipt-header">
+              {/* <div>Urganch shahri, Tinchlik ko'chasi 31/1</div> */}
+              <div>Urganch Kharazm Zilol x/k ga qarashli</div>
+              <strong>HOTEL TINCHLIK PLAZA</strong>
+              <div className="payment-receipt-phone">+998 97 360 06 05</div>
+              <h1>Квитанция {receiptData?.receiptNumber ?? "-"}</h1>
+              <strong>
+                {receiptData?.createdAt
+                  ? dayjs(receiptData.createdAt).format("DD/MM/YYYY")
+                  : "-"}
+              </strong>
+            </header>
+            <div className="payment-receipt-guest">
+              <p className="payment-receipt-name">
+                Ф.И.О - {receiptData?.guestName || "-"}
+              </p>
+              <p>
+                Страна Узбекистан, комната № {receiptData?.roomNumber || "-"}
+              </p>
+              <p>
+                От{" "}
+                {receiptData?.checkInAt
+                  ? dayjs(receiptData.checkInAt).format("DD/MM")
+                  : "-"}{" "}
+                до{" "}
+                {receiptData?.checkOutAt
+                  ? dayjs(receiptData.checkOutAt).format("DD/MM/YYYY")
+                  : "-"}
+              </p>
             </div>
-          ) : null}
-          <div className="receipt-title">{hotelName}</div>
-          <div className="receipt-row">
-            <span>Manzil:</span>
-            <span>Namangan sh. Amir Temur ko'chasi</span>
-          </div>
-          <div className="receipt-row">
-            <span>Telefon:</span>
-            <span>+998 99 999 99 99</span>
-          </div>
-          <div className="receipt-subtitle">To'lov cheki</div>
-          <div className="receipt-line" />
-          <div className="receipt-row">
-            <span>Mehmon:</span>
-            <span>{receiptData?.guestName || "-"}</span>
-          </div>
-          <div className="receipt-row">
-            <span>Xona:</span>
-            <span>
-              {receiptData?.roomNumber || "-"}
-              {receiptData?.roomKorpus ? ` / ${receiptData.roomKorpus}` : ""}
-            </span>
-          </div>
-          <div className="receipt-row">
-            <span>To'lov turi:</span>
-            <span>{receiptData?.paymentType || "-"}</span>
-          </div>
-          <div className="receipt-row receipt-row-strong">
-            <span>To'langan:</span>
-            <span>
-              {Number(receiptData?.amount || 0).toLocaleString()} so'm
-            </span>
-          </div>
-          <div className="receipt-row">
-            <span>Qolgan qarz:</span>
-            <span>
-              {Number(receiptData?.remainingDebt || 0).toLocaleString()} so'm
-            </span>
-          </div>
-          <div className="receipt-row">
-            <span>Sana:</span>
-            <span>{formatDateTime(receiptData?.createdAt)}</span>
-          </div>
-          {/* {receiptData?.note ? (
-            <div className="receipt-note">Izoh: {receiptData.note}</div>
-          ) : null} */}
-          <div className="receipt-line" />
-          <div className="receipt-row">
-            <span>Kassir:</span>
-            <span>{receiptData?.cashier || "-"}</span>
-          </div>
-          <div className="receipt-footer">
-            {hotelSettings?.receiptThankYouText ||
-              "Tashrifingiz uchun rahmat! Yana sizni kutib qolamiz."}
+            <table className="payment-receipt-table">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th>Услуги</th>
+                  <th>
+                    Кол-во
+                    <br />
+                    Суток
+                  </th>
+                  <th>
+                    Цена за
+                    <br />1 суток
+                  </th>
+                  <th>
+                    Сумма
+                    <br />
+                    (UZS)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="payment-receipt-service">
+                  <td>1</td>
+                  <td>
+                    За проживание в<br />
+                    Отеле
+                  </td>
+                  <td>{receiptData?.stayDays || 1}</td>
+                  <td>
+                    {formatReceiptMoney(
+                      Number(receiptData?.amount || 0) /
+                        Number(receiptData?.stayDays || 1),
+                    )}
+                  </td>
+                  <td>{formatReceiptMoney(receiptData?.amount)}</td>
+                </tr>
+                {[2, 3, 4].map((number) => (
+                  <tr key={number}>
+                    <td>{number}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                ))}
+                <tr className="payment-receipt-total">
+                  <td colSpan="4">Итого Оплатил</td>
+                  <td>{formatReceiptMoney(receiptData?.amount)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div className="payment-receipt-signature">
+              Администратор: {receiptData?.acceptedBy || "-"}
+            </div>
+            <div className="payment-receipt-stamp">М.П</div>
           </div>
         </div>
       </div>
@@ -2462,8 +2601,8 @@ function GuestsPage({ tab = "active" }) {
               />
             ) : null}
             <h1>{hotelName}</h1>
-            <p>Namangan sh. Amir Temur ko'chasi</p>
-            <p>Tel: +998 99 999 99 99</p>
+            <p>Urganch shahri, Tinchlik ko'chasi 31/1</p>
+            <p>Tel: +998 97 360 06 05</p>
             <h2>Mehmon Hisoboti</h2>
           </div>
 

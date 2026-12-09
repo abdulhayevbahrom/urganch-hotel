@@ -53,8 +53,7 @@
 .booking-calendar-body { display: grid; grid-template-columns: 1fr 32mm; }.booking-calendar-cells { display: grid; grid-template-columns: repeat(7, 1fr); }.booking-calendar-cells > div { min-height: 10.5mm; padding: 1.5mm 1mm; text-align: center; border-right: 1px solid #ddd; border-top: 1px solid #ddd; color: #b6b6b6; display: flex; flex-direction: column; gap: 1mm; }.booking-calendar-cells b { color: #444; font-size: 8.5pt; }.booking-calendar-total { display: grid; place-items: center; border-left: 1px solid #ddd; font-size: 10pt; }
 .booking-location { margin-top: 6mm; padding-top: 5mm; border-top: 1px dashed #ccc; }.booking-location dl { grid-template-columns: 25mm 1fr; gap: 1.8mm 0; }.booking-location dt { font-weight: 700; }
 .booking-map { display: block; height: 60.8mm; margin-top: 9.5mm; border: 1px solid var(--booking-purple); position: relative; overflow: hidden; background: #eef4f5; }
-.booking-map img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.booking-map-link { position: absolute; inset: 0; z-index: 2; display: block; cursor: pointer; }
+.booking-map-link { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4mm; text-align: center; color: var(--booking-purple); font-size: 12pt; cursor: pointer; }
 .booking-purple-footer { position: absolute; left: 0; right: 0; top: 212mm; height: 27mm; background: var(--booking-purple); color: #fff; padding: 3mm 4.5mm; font-size: 8pt; }.booking-purple-footer p { margin: 0 0 7mm; }
 @media print {
   html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }

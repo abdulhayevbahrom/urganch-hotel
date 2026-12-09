@@ -299,6 +299,13 @@ a {
   position: relative;
 }
 
+.payment-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
 .icon-btn {
   width: 32px;
   height: 32px;
@@ -1053,26 +1060,60 @@ a {
   cursor: pointer;
 }
 
-.payment-receipt-80mm {
-  width: 80mm;
+.payment-receipt-a4 {
+  width: 186mm;
+  min-height: 273mm;
   color: #111;
   background: #fff;
-  padding: 30px 10px;
-  font-size: 12px;
-  line-height: 1.4;
+  font-family: Arial, sans-serif;
+  font-size: 13pt;
+  box-sizing: border-box;
 }
+
+.payment-receipt-frame {
+  height: 247mm;
+  border: 1.2px solid #111;
+  padding: 0;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.payment-receipt-header {
+  text-align: center;
+  line-height: 1.25;
+  font-style: italic;
+  padding-top: 1mm;
+}
+
+.payment-receipt-header strong { display: block; font-size: 14pt; font-weight: 700; }
+.payment-receipt-phone { font-size: 10pt; }
+.payment-receipt-header h1 { font-size: 14pt; margin: 8mm 0 0; font-weight: 700; }
+.payment-receipt-guest { height: 42mm; margin-top: 9mm; text-align: center; font-style: italic; font-weight: 700; }
+.payment-receipt-guest p { margin: 0 0 7mm; }
+.payment-receipt-guest .payment-receipt-name { text-align: left; margin-left: 30mm; }
+.payment-receipt-guest p:last-child { margin-top: 9mm; margin-bottom: 0; }
+.payment-receipt-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.payment-receipt-table th, .payment-receipt-table td { border: 1px solid #111; padding: 1mm; text-align: center; overflow-wrap: anywhere; }
+.payment-receipt-table th:first-child { width: 12%; }
+.payment-receipt-table th:nth-child(2) { width: 31%; }
+.payment-receipt-table th:nth-child(3) { width: 14%; }
+.payment-receipt-table th:nth-child(4) { width: 26%; }
+.payment-receipt-table th:nth-child(5) { width: 17%; }
+.payment-receipt-table thead { font-style: italic; font-weight: 700; }
+.payment-receipt-table thead th { height: 16mm; }
+.payment-receipt-service { height: 22mm; font-weight: 700; font-style: italic; }
+.payment-receipt-service td:first-child { font-weight: 400; font-style: normal; }
+.payment-receipt-table tbody tr:not(.payment-receipt-service):not(.payment-receipt-total) { height: 6mm; }
+.payment-receipt-total { height: 19mm; font-weight: 700; }
+.payment-receipt-total td:first-child { text-align: center; font-size: 19pt; font-style: italic; }
+.payment-receipt-signature { position: absolute; left: 17%; right: 17%; bottom: 46mm; text-align: center; font-size: 15pt; font-style: italic; font-weight: 700; }
+.payment-receipt-stamp { position: absolute; bottom: 20mm; left: 0; right: 0; text-align: center; font-size: 15pt; font-style: italic; }
 
 .receipt-title {
   text-align: center;
   font-size: 18px;
   font-weight: 700;
   margin: 0 0 20px;
-}
-
-.receipt-logo-wrap {
-  display: grid;
-  place-items: center;
-  margin-bottom: 6px;
 }
 
 .receipt-logo {
